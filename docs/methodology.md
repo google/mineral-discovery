@@ -11,35 +11,37 @@ observability limits implemented in `mineral_discovery`.
 Every prospectivity layer avoids hand-tuned linear weights and region-specific
 training sets:
 
-1. **Hard Bare-Rock Observability Gate (`physics/spectral.py`):**
-   - Excludes Sentinel-2 SCL classes `{0: NoData, 1: Saturated, 3: CloudShadow, 6: Water, 8/9/10: Clouds/Cirrus, 11: Snow/Ice}`.
-   - Enforces physical thresholds: `NDVI < max_ndvi` (`0.18` standard bare rock;
-     `0.34` Pass 1 / `0.24` Pass 2 in `--window-mining` mode), `NDSI < 0.25`,
-     DEM `slope <= 55°`, solar incidence `cos(i) >= 0.20`, and Sentinel-2
-     Baseline 04/05 dark-pixel clamp (`reflectance > 0.005`).
+### 1.1 Hard Bare-Rock Observability Gate (`physics/spectral.py`)
 
-2. **Robust Scale-Free Normalization (`normalize_parameter_free`):** Each
-   dimensionless physical ratio $x$ is mapped onto $(0, 1)$ over valid
-   bare-rock pixels using median and scaled MAD
-   ($`\sigma_{\mathrm{MAD}} = 1.4826 \cdot \mathrm{median}(\lvert x - \tilde{x} \rvert)`$):
+- Excludes Sentinel-2 SCL classes `{0: NoData, 1: Saturated, 3: CloudShadow, 6: Water, 8/9/10: Clouds/Cirrus, 11: Snow/Ice}`.
+- Enforces physical thresholds: `NDVI < max_ndvi` (`0.18` standard bare rock;
+  `0.34` Pass 1 / `0.24` Pass 2 in `--window-mining` mode), `NDSI < 0.25`,
+  DEM `slope <= 55°`, solar incidence `cos(i) >= 0.20`, and Sentinel-2 Baseline
+  04/05 dark-pixel clamp (`reflectance > 0.005`).
 
-   $$
-   r(x) = \frac{1}{2}\left(1 + \tanh\left(\frac{\mathrm{clip}((x - \tilde{x}) / \sigma_{\mathrm{MAD}}, -6, 6)}{2}\right)\right)
-   $$
+### 1.2 Robust Scale-Free Normalization (`normalize_parameter_free`)
 
-3. **Parameter-Free Geometric Mean (`parameter_free_geometric_mean`):**
-   Independent physical evidence factors $`r_1, \dots, r_k \in [0, 1]`$ combine
-   as:
+Each dimensionless physical ratio $x$ is mapped onto $(0, 1)$ over valid
+bare-rock pixels using median and scaled MAD
+($`\sigma_{\mathrm{MAD}} = 1.4826 \cdot \mathrm{median}(\lvert x - \tilde{x} \rvert)`$):
 
-   $$
-   S = \left(\prod_{j=1}^{k} r_j\right)^{1/k}
-   $$
+$$
+r(x) = \frac{1}{2}\left(1 + \tanh\left(\frac{\mathrm{clip}((x - \tilde{x}) / \sigma_{\mathrm{MAD}}, -6, 6)}{2}\right)\right)
+$$
 
-   A pixel must score consistently across spectroscopy, multi-epoch
-   persistence, cross-sensor ASTER SWIR/TIR indices (when available), and
-   terrain structure; a single noisy band cannot dominate the score.
+### 1.3 Parameter-Free Geometric Mean (`parameter_free_geometric_mean`)
 
-### Sensor Calibrations
+Independent physical evidence factors $`r_1, \dots, r_k \in [0, 1]`$ combine as:
+
+$$
+S = \left(\prod_{j=1}^{k} r_j\right)^{1/k}
+$$
+
+A pixel must score consistently across spectroscopy, multi-epoch persistence,
+cross-sensor ASTER SWIR/TIR indices (when available), and terrain structure; a
+single noisy band cannot dominate the score.
+
+### 1.4 Sensor Calibrations
 
 - **Sentinel-2 L2A:** Element84 STAC radiometric scale/offset applied per band;
   negative/near-zero dark pixels (`<= 0.005`) masked to `NaN` before band
