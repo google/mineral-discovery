@@ -11,46 +11,54 @@ observability limits implemented in `mineral_discovery`.
 Every prospectivity layer avoids hand-tuned linear weights and region-specific
 training sets:
 
-1.  **Hard Bare-Rock Observability Gate (`physics/spectral.py`):**
-    -   Excludes Sentinel-2 SCL classes `{0: NoData, 1: Saturated, 3:
-        CloudShadow, 6: Water, 8/9/10: Clouds/Cirrus, 11: Snow/Ice}`.
-    -   Enforces physical thresholds: `NDVI < max_ndvi` (`0.18` standard bare
-        rock; `0.34` Pass 1 / `0.24` Pass 2 in `--window-mining` mode),
-        `NDSI < 0.25`, DEM `slope <= 55°`, solar incidence `cos(i) >= 0.20`, and
-        Sentinel-2 Baseline 04/05 dark-pixel clamp (`reflectance > 0.005`).
-2.  **Robust Scale-Free Normalization (`normalize_parameter_free`):** Each
-    dimensionless physical ratio $x$ is mapped onto $(0, 1)$ over valid
-    bare-rock pixels using median and scaled MAD ($\sigma_{\text{MAD}} = 1.4826
-    \cdot \text{median}(|x - \tilde{x}|)$): $$r(x) = \frac{1}{2}\left(1 +
-    \tanh\left(\frac{\operatorname{clip}((x - \tilde{x}) / \sigma_{\text{MAD}},
-    -6, 6)}{2}\right)\right)$$
-3.  **Parameter-Free Geometric Mean (`parameter_free_geometric_mean`):**
-    Independent physical evidence factors $r_1, \dots, r_k \in [0, 1]$ combine
-    as $$S = \left(\prod_{j=1}^{k} r_j\right)^{1/k}$$ A pixel must score
-    consistently across spectroscopy, multi-epoch persistence, cross-sensor
-    ASTER SWIR/TIR indices (when available), and terrain structure; a single
-    noisy band cannot dominate the score.
+1. **Hard Bare-Rock Observability Gate (`physics/spectral.py`):**
+   - Excludes Sentinel-2 SCL classes `{0: NoData, 1: Saturated, 3: CloudShadow, 6: Water, 8/9/10: Clouds/Cirrus, 11: Snow/Ice}`.
+   - Enforces physical thresholds: `NDVI < max_ndvi` (`0.18` standard bare rock;
+     `0.34` Pass 1 / `0.24` Pass 2 in `--window-mining` mode), `NDSI < 0.25`,
+     DEM `slope <= 55°`, solar incidence `cos(i) >= 0.20`, and Sentinel-2
+     Baseline 04/05 dark-pixel clamp (`reflectance > 0.005`).
+
+2. **Robust Scale-Free Normalization (`normalize_parameter_free`):** Each
+   dimensionless physical ratio $x$ is mapped onto $(0, 1)$ over valid
+   bare-rock pixels using median and scaled MAD
+   ($`\sigma_{\mathrm{MAD}} = 1.4826 \cdot \mathrm{median}(\lvert x - \tilde{x} \rvert)`$):
+
+   $$
+   r(x) = \frac{1}{2}\left(1 + \tanh\left(\frac{\mathrm{clip}((x - \tilde{x}) / \sigma_{\mathrm{MAD}}, -6, 6)}{2}\right)\right)
+   $$
+
+3. **Parameter-Free Geometric Mean (`parameter_free_geometric_mean`):**
+   Independent physical evidence factors $`r_1, \dots, r_k \in [0, 1]`$ combine
+   as:
+
+   $$
+   S = \left(\prod_{j=1}^{k} r_j\right)^{1/k}
+   $$
+
+   A pixel must score consistently across spectroscopy, multi-epoch
+   persistence, cross-sensor ASTER SWIR/TIR indices (when available), and
+   terrain structure; a single noisy band cannot dominate the score.
 
 ### Sensor Calibrations
 
--   **Sentinel-2 L2A:** Element84 STAC radiometric scale/offset applied per
-    band; negative/near-zero dark pixels (`<= 0.005`) masked to `NaN` before
-    band ratios.
--   **ASTER L1T (2000–2008):** Pre-cryocooler-failure 6-band SWIR (`B4..B9`) and
-    5-band TIR (`B10..B14`) calibrated via NASA/METI Abrams (2000) Normal-Gain
-    Unit Conversion Coefficients (UCC) to compute Rowan & Mars (2003) Relative
-    Band Depths (`RBD5..RBD8`, `aster_mg_shift`) and Ninomiya (2005) thermal
-    Quartz (`QI`), Carbonate (`CI`), and Silica (`SI`) indices.
--   **Dual-Frequency SAR (`--enable-sar-fusion`, `physics/sar.py`):**
-    -   ALOS-2 PALSAR-2 L-band (23.6 cm): $\gamma^0_{\text{dB}} =
-        20\log_{10}(\text{DN}) - 83.0$, masked strictly to JAXA valid land
-        (`mask >= 250`) and local incidence `15°–72°`.
-    -   Sentinel-1 RTC C-band (5.6 cm): ascending + descending orbits averaged
-        to mitigate valley-wall radar shadow.
-    -   Combines multi-scale Hessian lineament ridges, Noble/Harris conjugate
-        fault-intersection energy $\sqrt{\det(J)/\operatorname{tr}(J)}$, co-pol
-        bedrock dominance ($\text{HH} - \text{HV}$), and L-minus-C canopy
-        penetration excess.
+- **Sentinel-2 L2A:** Element84 STAC radiometric scale/offset applied per band;
+  negative/near-zero dark pixels (`<= 0.005`) masked to `NaN` before band
+  ratios.
+- **ASTER L1T (2000–2008):** Pre-cryocooler-failure 6-band SWIR (`B4..B9`) and
+  5-band TIR (`B10..B14`) calibrated via NASA/METI Abrams (2000) Normal-Gain
+  Unit Conversion Coefficients (UCC) to compute Rowan & Mars (2003) Relative
+  Band Depths (`RBD5..RBD8`, `aster_mg_shift`) and Ninomiya (2005) thermal
+  Quartz (`QI`), Carbonate (`CI`), and Silica (`SI`) indices.
+- **Dual-Frequency SAR (`--enable-sar-fusion`, `physics/sar.py`):**
+  - ALOS-2 PALSAR-2 L-band (23.6 cm):
+    $`\gamma^0_{\mathrm{dB}} = 20\log_{10}(\mathrm{DN}) - 83.0`$, masked
+    strictly to JAXA valid land (`mask >= 250`) and local incidence `15°–72°`.
+  - Sentinel-1 RTC C-band (5.6 cm): ascending + descending orbits averaged to
+    mitigate valley-wall radar shadow.
+  - Combines multi-scale Hessian lineament ridges, Noble/Harris conjugate
+    fault-intersection energy $`\sqrt{\det(J)/\mathrm{tr}(J)}`$, co-pol bedrock
+    dominance ($`\mathrm{HH} - \mathrm{HV}`$), and L-minus-C canopy penetration
+    excess.
 
 --------------------------------------------------------------------------------
 
@@ -73,17 +81,17 @@ Targets with zero rejections and `>= 4` `PASS` gates are classified as
 
 -   **Sunlit Continuum Floor (`emit/spectrum.py`):** In deep topographic shadows
     (`VNIR median < 0.065` or `SWIR median < 0.080`), relative continuum-removed
-    band depth $1 - R/C$ amplifies sensor noise and diffuse blue skylight fools
+    band depth $`1 - R/C`$ amplifies sensor noise and diffuse blue skylight fools
     spectral classifiers. Pixels below the floor—or with absolute reflectance
-    drop $< 0.005$—return `0.0` band depth and `WARN` (`is_shadow=True`), and
+    drop `< 0.005`—return `0.0` band depth and `WARN` (`is_shadow=True`), and
     `EmitOpendapClient` automatically prefers sunlit pixels inside the `3×3`
     core and rolls over to brighter overpasses when available.
 -   **Empirical Linear Red-Edge Vegetation Unmixing:** For partially vegetated
     rock windows (`0.22 < NDVI <= 0.55`), the client extracts a local forest
     canopy endmember from neighboring `NDVI >= 0.60` pixels in the `7×7` EMIT
-    patch, estimates canopy fraction $f_{\text{veg}}$ from the linear red-edge
-    jump $(R_{780} - R_{680})$, and strips canopy reflectance before measuring
-    mineral absorption depths.
+    patch, estimates canopy fraction $`f_{\mathrm{veg}}`$ from the linear
+    red-edge jump $`(R_{780} - R_{680})`$, and strips canopy reflectance before
+    measuring mineral absorption depths.
 
 --------------------------------------------------------------------------------
 
