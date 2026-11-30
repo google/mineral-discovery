@@ -1,0 +1,79 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Build and install wheel with dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[dev]"
+
+      - name: Run unit test suite
+        run: pytest -v
+
+      - name: Verify installed wheel, CLI entrypoints, bundled HTML asset, and COG codecs
+        run: |
+          cd /tmp
+          mineral-discover --help > /dev/null
+          mineral-verify-emit --help > /dev/null
+          mineral-validate --help > /dev/null
+          mineral-serve --help > /dev/null
+          python - << 'EOF'
+          import io
+          import numpy as np
+          import tifffile
+          import mineral_discovery
+          from mineral_discovery.viewer.server import load_static_assets
+
+          assert "site-packages" in mineral_discovery.__file__, (
+              f"Expected wheel install in site-packages, got {mineral_discovery.__file__}"
+          )
+          assets = load_static_assets()
+          assert b"leaflet@1.9.4" in assets["index.html"][0], "Missing bundled Leaflet UI"
+
+          # Verify imagecodecs decodes LZW + floating-point predictor COGs (Copernicus DEM / S2)
+          arr = np.linspace(0.0, 1.0, 64, dtype=np.float32).reshape(8, 8)
+          buf = io.BytesIO()
+          tifffile.imwrite(buf, arr, compression="lzw", predictor=True)
+          buf.seek(0)
+          out = tifffile.imread(buf)
+          assert np.allclose(arr, out), "LZW+predictor COG round-trip failed"
+          print("Wheel assets, CLI entrypoints, and COG codecs verified OK.")
+          EOF

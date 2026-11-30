@@ -1,0 +1,86 @@
+{
+  "region_id": "balochistan",
+  "name": "Balochistan Arid Magmatic Arc & Ophiolite Belt (Pakistan)",
+  "ui_title": "Balochistan Mineral Discovery Explorer",
+  "country_iso3": "PAK",
+  "country_name": "Pakistan",
+  "default_group": "all",
+  "corridor_groups": {
+    "all": [
+      "chagai_west_arc",
+      "muslim_bagh_ophiolite"
+    ],
+    "chagai_arc": [
+      "chagai_west_arc"
+    ],
+    "ophiolite_belt": [
+      "muslim_bagh_ophiolite"
+    ]
+  },
+  "seasons": {
+    "primary_windows": [
+      "2024-09-15T00:00:00Z/2024-11-30T23:59:59Z",
+      "2025-09-15T00:00:00Z/2025-11-30T23:59:59Z",
+      "2024-03-15T00:00:00Z/2024-05-31T23:59:59Z"
+    ],
+    "secondary_windows": [
+      "2023-09-15T00:00:00Z/2023-11-30T23:59:59Z",
+      "2022-09-15T00:00:00Z/2022-11-30T23:59:59Z",
+      "2023-03-15T00:00:00Z/2023-05-31T23:59:59Z"
+    ],
+    "sar_cband_datetime": "2024-09-01T00:00:00Z/2025-11-30T23:59:59Z",
+    "aster_preferred_months": [4, 5, 9, 10, 11],
+    "aster_shoulder_months": [3, 6, 8, 12],
+    "emit_month_priority_tiers": [
+      [4, 5, 9, 10, 11],
+      [3, 6, 8, 12],
+      [1, 2, 7]
+    ]
+  },
+  "corridors": [
+    {
+      "corridor_id": "chagai_west_arc",
+      "name": "Chagai Magmatic Arc (Reko Diq - Koh-i-Sultan, Chagai)",
+      "short_name": "Chagai Arc",
+      "admin_unit": "Balochistan",
+      "sub_units": [
+        "Chagai"
+      ],
+      "bbox": [61.95, 28.90, 62.90, 29.40],
+      "geological_setting": "Arid Tethyan calc-alkaline magmatic arc hosting Miocene porphyry copper-gold hydrothermal alteration systems and Plio-Pleistocene volcanic complexes."
+    },
+    {
+      "corridor_id": "muslim_bagh_ophiolite",
+      "name": "Muslim Bagh - Zhob Ophiolite Belt (Killa Saifullah)",
+      "short_name": "Muslim Bagh",
+      "admin_unit": "Balochistan",
+      "sub_units": [
+        "Killa Saifullah"
+      ],
+      "bbox": [67.45, 30.55, 68.10, 31.05],
+      "geological_setting": "Arid Neo-Tethyan ophiolite and ultramafic melange belt hosting magnesite-talc-serpentinite alteration, chromite-bearing harzburgite, and iron-oxide zones."
+    }
+  ],
+  "road_nodes": [
+    {
+      "name": "N-40 Highway / Nok Kundi",
+      "lon": 62.7500,
+      "lat": 28.8259,
+      "corridor_type": "paved_highway"
+    },
+    {
+      "name": "N-40 Highway / Dalbandin",
+      "lon": 64.3986,
+      "lat": 28.8942,
+      "corridor_type": "paved_highway"
+    },
+    {
+      "name": "N-50 Highway / Muslim Bagh",
+      "lon": 67.7356,
+      "lat": 30.8253,
+      "corridor_type": "paved_highway"
+    }
+  ],
+  "protected_area_queries": [],
+  "protected_zone_fallbacks": []
+}

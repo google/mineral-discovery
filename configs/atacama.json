@@ -1,0 +1,50 @@
+{
+  "region_id": "atacama",
+  "name": "Atacama Copper & Alteration Belt (Chile)",
+  "ui_title": "Atacama Mineral Discovery Explorer",
+  "country_iso3": "CHL",
+  "country_name": "Chile",
+  "default_group": "all",
+  "corridor_groups": {
+    "all": ["atacama_calama_north"]
+  },
+  "seasons": {
+    "primary_windows": [
+      "2024-04-01T00:00:00Z/2024-06-30T23:59:59Z",
+      "2025-04-01T00:00:00Z/2025-06-30T23:59:59Z"
+    ],
+    "secondary_windows": [
+      "2023-04-01T00:00:00Z/2023-06-30T23:59:59Z",
+      "2022-04-01T00:00:00Z/2022-06-30T23:59:59Z"
+    ],
+    "sar_cband_datetime": "2024-04-01T00:00:00Z/2025-06-30T23:59:59Z",
+    "aster_preferred_months": [4, 5, 6, 9, 10],
+    "aster_shoulder_months": [3, 7, 8, 11],
+    "emit_month_priority_tiers": [
+      [4, 5, 6, 9, 10],
+      [3, 7, 8, 11],
+      [1, 2, 12]
+    ]
+  },
+  "corridors": [
+    {
+      "corridor_id": "atacama_calama_north",
+      "name": "Northern Atacama Porphyry Corridor (Antofagasta)",
+      "short_name": "Calama North",
+      "admin_unit": "Antofagasta",
+      "sub_units": ["El Loa"],
+      "bbox": [-69.15, -22.50, -68.55, -21.95],
+      "geological_setting": "Arid Central Andean Domeyko Fault System porphyry copper, hydrothermal argillic alteration, and evaporite salar margin."
+    }
+  ],
+  "road_nodes": [
+    {
+      "name": "Ruta 25 / Calama Highway",
+      "lon": -68.9237,
+      "lat": -22.4567,
+      "corridor_type": "paved_highway"
+    }
+  ],
+  "protected_area_queries": [],
+  "protected_zone_fallbacks": []
+}

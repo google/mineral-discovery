@@ -1,0 +1,25 @@
+# Python bytecode & packaging
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Local credentials & runtime outputs
+.env
+.earthdata_token
+*.npz
+out/
+cache/
+thumbnails/
+rasters/
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/

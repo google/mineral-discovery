@@ -1,0 +1,78 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mineral-discovery"
+version = "0.1.0"
+description = "Region-agnostic multi-sensor open-data mineral discovery and 6-gate physical falsification pipeline"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+  { name = "Google LLC" },
+]
+keywords = [
+  "remote-sensing",
+  "mineral-exploration",
+  "sentinel-2",
+  "aster",
+  "nasa-emit",
+  "sar",
+  "geophysics",
+  "stac",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: GIS",
+]
+dependencies = [
+  "imagecodecs>=2023.7.10",
+  "netCDF4>=1.6.0",
+  "numpy>=1.24.0",
+  "Pillow>=10.0.0",
+  "requests>=2.31.0",
+  "scipy>=1.11.0",
+  "tifffile>=2023.7.10",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=7.4.0",
+]
+
+[project.scripts]
+mineral-discover = "mineral_discovery.cli.discover:main"
+mineral-verify-emit = "mineral_discovery.cli.verify_emit:main"
+mineral-validate = "mineral_discovery.cli.validate:main"
+mineral-serve = "mineral_discovery.cli.serve:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"mineral_discovery.viewer" = ["static/*.html"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

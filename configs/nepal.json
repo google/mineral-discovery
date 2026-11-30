@@ -1,0 +1,235 @@
+{
+  "region_id": "nepal",
+  "name": "Nepal Mineral Discovery Loop",
+  "ui_title": "Nepal Mineral Discovery Loop",
+  "country_iso3": "NPL",
+  "country_name": "Nepal",
+  "default_group": "trans_himalaya",
+  "corridor_groups": {
+    "all": [
+      "upper_manang",
+      "upper_mustang",
+      "upper_dolpo",
+      "upper_mugu",
+      "upper_humla",
+      "east_sankhuwasabha_bhojpur",
+      "east_taplejung",
+      "midwest_jajarkot_rukum",
+      "farwest_bajhang_dadeldhura",
+      "central_dolakha_sindhupalchok",
+      "central_ganesh_rasuwa",
+      "central_nawalpur_tanahun"
+    ],
+    "all_nepal": [
+      "upper_manang",
+      "upper_mustang",
+      "upper_dolpo",
+      "upper_mugu",
+      "upper_humla",
+      "east_sankhuwasabha_bhojpur",
+      "east_taplejung",
+      "midwest_jajarkot_rukum",
+      "farwest_bajhang_dadeldhura",
+      "central_dolakha_sindhupalchok",
+      "central_ganesh_rasuwa",
+      "central_nawalpur_tanahun"
+    ],
+    "trans_himalaya": [
+      "upper_manang",
+      "upper_mustang",
+      "upper_dolpo",
+      "upper_mugu",
+      "upper_humla"
+    ],
+    "east_midhill": [
+      "east_sankhuwasabha_bhojpur",
+      "east_taplejung",
+      "midwest_jajarkot_rukum",
+      "farwest_bajhang_dadeldhura"
+    ],
+    "central_industrial_iron": [
+      "central_dolakha_sindhupalchok",
+      "central_ganesh_rasuwa",
+      "central_nawalpur_tanahun"
+    ]
+  },
+  "seasons": {
+    "primary_windows": [
+      "2024-10-01T00:00:00Z/2024-11-15T23:59:59Z",
+      "2025-10-01T00:00:00Z/2025-11-15T23:59:59Z"
+    ],
+    "secondary_windows": [
+      "2023-10-01T00:00:00Z/2023-11-15T23:59:59Z",
+      "2022-10-01T00:00:00Z/2022-11-15T23:59:59Z",
+      "2025-05-15T00:00:00Z/2025-06-15T23:59:59Z"
+    ],
+    "sar_cband_datetime": "2024-10-01T00:00:00Z/2025-11-30T23:59:59Z",
+    "aster_preferred_months": [10, 11],
+    "aster_shoulder_months": [4, 5, 9],
+    "emit_month_priority_tiers": [
+      [10, 11, 12],
+      [9, 4, 5],
+      [1, 2, 3],
+      [6, 7, 8]
+    ]
+  },
+  "corridors": [
+    {
+      "corridor_id": "upper_manang",
+      "name": "Upper Manang & Nar-Phu",
+      "short_name": "Manang",
+      "admin_unit": "Gandaki",
+      "sub_units": ["Manang"],
+      "bbox": [83.95, 28.60, 84.48, 28.94],
+      "geological_setting": "Rain-shadow Marsyangdi and Nar-Phu valleys straddling the South Tibetan Detachment System (STDS), Manaslu leucogranite margin, and Tethyan metasediments."
+    },
+    {
+      "corridor_id": "upper_mustang",
+      "name": "Upper Mustang (Lo Manthang & Thakkhola Graben)",
+      "short_name": "Mustang",
+      "admin_unit": "Gandaki",
+      "sub_units": ["Mustang"],
+      "bbox": [83.64, 28.82, 84.22, 29.32],
+      "geological_setting": "High-arid Trans-Himalayan rain-shadow desert along the Thakkhola extensional graben, Mustang/Mugu leucogranite plutons, and Mesozoic Tethyan sedimentary strata."
+    },
+    {
+      "corridor_id": "upper_dolpo",
+      "name": "Upper & Inner Dolpo (Shey Phoksundo - Dho Tarap)",
+      "short_name": "Dolpo",
+      "admin_unit": "Karnali",
+      "sub_units": ["Dolpa"],
+      "bbox": [82.70, 28.86, 83.55, 29.42],
+      "geological_setting": "Karnali rain-shadow Tethyan sedimentary sequence and STDS contact north of the Dhaulagiri-Kanjiroba crystalline thrust."
+    },
+    {
+      "corridor_id": "upper_mugu",
+      "name": "Upper Mugu (Mugum Karmarong - Mugu Karnali)",
+      "short_name": "Mugu",
+      "admin_unit": "Karnali",
+      "sub_units": ["Mugu"],
+      "bbox": [82.10, 29.38, 82.72, 29.92],
+      "geological_setting": "Upper Mugu Karnali gorge and Trans-Himalayan Mugu leucogranite pluton margins with exposed alpine bare-rock slopes."
+    },
+    {
+      "corridor_id": "upper_humla",
+      "name": "Upper Humla (Limi Valley & Humla Karnali)",
+      "short_name": "Humla",
+      "admin_unit": "Karnali",
+      "sub_units": ["Humla"],
+      "bbox": [81.28, 29.88, 82.05, 30.38],
+      "geological_setting": "Far-northwestern Karnali rain-shadow basin along the Humla Karnali and Limi valley fault systems and leucogranite contacts."
+    },
+    {
+      "corridor_id": "east_sankhuwasabha_bhojpur",
+      "name": "Eastern Arun Valley (Sankhuwasabha - Bhojpur - Terhathum)",
+      "short_name": "Sankhuwasabha",
+      "admin_unit": "Koshi",
+      "sub_units": ["Sankhuwasabha", "Bhojpur", "Terhathum"],
+      "bbox": [86.95, 27.15, 87.58, 27.85],
+      "geological_setting": "Arun tectonic window and Higher/Lesser Himalayan crystalline transition with tourmaline-beryl pegmatite swarms and hydrothermal metasedimentary shear zones outside Makalu-Barun NP."
+    },
+    {
+      "corridor_id": "east_taplejung",
+      "name": "Eastern Tamor Belt (Taplejung - Panchthar)",
+      "short_name": "Taplejung",
+      "admin_unit": "Koshi",
+      "sub_units": ["Taplejung", "Panchthar"],
+      "bbox": [87.50, 27.20, 88.15, 27.85],
+      "geological_setting": "Tamor river tectonic window and Higher Himalayan gneiss/pegmatite contacts south and west of Kanchenjunga Conservation Area."
+    },
+    {
+      "corridor_id": "midwest_jajarkot_rukum",
+      "name": "Mid-West Bheri Belt (Jajarkot - Rukum - Rolpa)",
+      "short_name": "Jajarkot-Rukum",
+      "admin_unit": "Karnali / Lumbini",
+      "sub_units": ["Jajarkot", "Rukum West", "Rukum East", "Rolpa"],
+      "bbox": [82.05, 28.55, 82.90, 29.05],
+      "geological_setting": "Lesser Himalayan metamorphic nappe (Jajarkot crystalline klippe) with tourmaline-bearing pegmatites, carbonate-hosted base metals, and hydrothermal quartz-sulfide shear zones."
+    },
+    {
+      "corridor_id": "farwest_bajhang_dadeldhura",
+      "name": "Far-West Granite Belt (Bajhang - Baitadi - Dadeldhura)",
+      "short_name": "Bajhang-FarWest",
+      "admin_unit": "Sudurpashchim",
+      "sub_units": ["Bajhang", "Baitadi", "Dadeldhura", "Doti"],
+      "bbox": [80.40, 29.15, 81.35, 29.85],
+      "geological_setting": "Dadeldhura crystalline thrust sheet, granitic intrusions, and Lesser Himalayan metasediments prospective for Cu-W-Sn hydrothermal veins and pegmatites outside Api Nampa & Khaptad."
+    },
+    {
+      "corridor_id": "central_dolakha_sindhupalchok",
+      "name": "Central Mg-Carbonate & Iron Belt (Dolakha - Sindhupalchok - Ramechhap)",
+      "short_name": "Dolakha-Kharidhunga",
+      "admin_unit": "Bagmati",
+      "sub_units": ["Dolakha", "Sindhupalchok", "Ramechhap"],
+      "bbox": [85.65, 27.55, 86.35, 28.05],
+      "geological_setting": "Lesser Himalayan dolomitic/magnesitic metasediments and ironstone horizons south of Gaurishankar CA (Kharidhunga-Those belt)."
+    },
+    {
+      "corridor_id": "central_ganesh_rasuwa",
+      "name": "Ganesh Himal Dolomite & Marble Belt (Rasuwa - Dhading)",
+      "short_name": "Ganesh-Rasuwa",
+      "admin_unit": "Bagmati",
+      "sub_units": ["Rasuwa", "Dhading", "Nuwakot"],
+      "bbox": [84.85, 28.00, 85.55, 28.45],
+      "geological_setting": "Higher/Lesser Himalayan Main Central Thrust crystalline dolomitic marble bands hosting alpine carbonate-hosted Zn-Pb and ruby/gem horizons west of Langtang National Park."
+    },
+    {
+      "corridor_id": "central_nawalpur_tanahun",
+      "name": "Mid-Hill Stratiform Iron & Dolomite Belt (Nawalpur - Palpa - Tanahun)",
+      "short_name": "Nawalpur-Dhaubadi",
+      "admin_unit": "Gandaki",
+      "sub_units": ["Nawalpur", "Palpa", "Tanahun"],
+      "bbox": [83.75, 27.60, 84.45, 28.10],
+      "geological_setting": "Lesser Himalayan sedimentary banded hematite-goethite ironstone and dolomite formations (Dhaubadi-Labdi-Bandipur belt)."
+    }
+  ],
+  "road_nodes": [
+    {"name": "Korala Border Highway (Lo Manthang)", "lon": 83.958, "lat": 29.184, "corridor_type": "gravel_corridor"},
+    {"name": "Jomsom - Kagbeni Highway", "lon": 83.733, "lat": 28.781, "corridor_type": "paved_highway"},
+    {"name": "Chame - Upper Manang Road", "lon": 84.022, "lat": 28.666, "corridor_type": "gravel_corridor"},
+    {"name": "Koto / Nar-Phu Trailhead", "lon": 84.258, "lat": 28.554, "corridor_type": "gravel_corridor"},
+    {"name": "Dunai - Juphal Road (Dolpa)", "lon": 82.897, "lat": 28.953, "corridor_type": "gravel_corridor"},
+    {"name": "Tinje / Upper Dolpo Track", "lon": 83.255, "lat": 29.210, "corridor_type": "seasonal_track"},
+    {"name": "Gamgadhi Roadhead (Mugu)", "lon": 82.155, "lat": 29.551, "corridor_type": "gravel_corridor"},
+    {"name": "Simikot - Hilsa Corridor (Simikot)", "lon": 81.818, "lat": 29.969, "corridor_type": "gravel_corridor"},
+    {"name": "Hilsa Border Highway (Humla)", "lon": 81.335, "lat": 30.149, "corridor_type": "gravel_corridor"},
+    {"name": "Limi Valley Track (Halji)", "lon": 81.533, "lat": 30.236, "corridor_type": "seasonal_track"},
+    {"name": "Khandbari - Koshi Highway (Sankhuwasabha)", "lon": 87.206, "lat": 27.376, "corridor_type": "paved_highway"},
+    {"name": "Kimathanka Corridor - Num (Sankhuwasabha)", "lon": 87.289, "lat": 27.552, "corridor_type": "gravel_corridor"},
+    {"name": "Basantapur - Chainpur Highway (Sankhuwasabha)", "lon": 87.319, "lat": 27.289, "corridor_type": "paved_highway"},
+    {"name": "Phungling - Mechi Highway (Taplejung)", "lon": 87.668, "lat": 27.354, "corridor_type": "paved_highway"},
+    {"name": "Olangchung Gola Corridor - Tapethok (Taplejung)", "lon": 87.775, "lat": 27.515, "corridor_type": "gravel_corridor"},
+    {"name": "Khalanga - Mid-Hill Highway (Jajarkot)", "lon": 82.201, "lat": 28.700, "corridor_type": "paved_highway"},
+    {"name": "Musikot - Rapti/Mid-Hill Highway (Rukum)", "lon": 82.467, "lat": 28.634, "corridor_type": "paved_highway"},
+    {"name": "Rukumkot - Mid-Hill Highway (Rukum East)", "lon": 82.618, "lat": 28.628, "corridor_type": "paved_highway"},
+    {"name": "Chainpur - Jaya Prithvi Highway (Bajhang)", "lon": 81.198, "lat": 29.551, "corridor_type": "paved_highway"},
+    {"name": "Amargadhi - Mahakali Highway (Dadeldhura)", "lon": 80.585, "lat": 29.299, "corridor_type": "paved_highway"},
+    {"name": "Dasharathchand - Mahakali Highway (Baitadi)", "lon": 80.417, "lat": 29.555, "corridor_type": "paved_highway"},
+    {"name": "Charikot - Lamosangu-Jiri Highway (Dolakha)", "lon": 86.048, "lat": 27.668, "corridor_type": "paved_highway"},
+    {"name": "Barhabise - Araniko Highway (Sindhupalchok)", "lon": 85.899, "lat": 27.789, "corridor_type": "paved_highway"},
+    {"name": "Manthali - Pushpalal Highway (Ramechhap)", "lon": 86.060, "lat": 27.390, "corridor_type": "paved_highway"},
+    {"name": "Dhunche - Pasang Lhamu Highway (Rasuwa)", "lon": 85.297, "lat": 28.113, "corridor_type": "paved_highway"},
+    {"name": "Somdang / Ganesh Himal Mine Road (Rasuwa)", "lon": 85.182, "lat": 28.198, "corridor_type": "gravel_corridor"},
+    {"name": "Kawasoti - East-West Mahendra Highway (Nawalpur)", "lon": 84.129, "lat": 27.644, "corridor_type": "paved_highway"},
+    {"name": "Damauli - Prithvi Highway (Tanahun)", "lon": 84.270, "lat": 27.971, "corridor_type": "paved_highway"}
+  ],
+  "protected_area_queries": [
+    {"name": "Annapurna Conservation Area", "category": "CONSERVATION_AREA", "osm_query": "Annapurna Conservation Area, Nepal"},
+    {"name": "Manaslu Conservation Area", "category": "CONSERVATION_AREA", "osm_query": "Manaslu Conservation Area, Nepal"},
+    {"name": "Shey Phoksundo National Park", "category": "NATIONAL_PARK", "osm_query": "Shey Phoksundo National Park, Nepal"},
+    {"name": "Rara National Park", "category": "NATIONAL_PARK", "osm_query": "Rara National Park, Nepal"},
+    {"name": "Api Nampa Conservation Area", "category": "CONSERVATION_AREA", "osm_query": "Api Nampa Conservation Area, Nepal"},
+    {"name": "Dhorpatan Hunting Reserve", "category": "HUNTING_RESERVE", "osm_query": "Dhorpatan Hunting Reserve, Nepal"},
+    {"name": "Langtang National Park", "category": "NATIONAL_PARK", "osm_query": "Langtang National Park, Nepal"},
+    {"name": "Makalu Barun National Park", "category": "NATIONAL_PARK", "osm_query": "Makalu Barun National Park, Nepal"},
+    {"name": "Kanchenjunga Conservation Area", "category": "CONSERVATION_AREA", "osm_query": "कञ्चनजङ्घा संरक्षण क्षेत्र"},
+    {"name": "Sagarmatha National Park", "category": "NATIONAL_PARK", "osm_query": "Sagarmatha National Park, Nepal"},
+    {"name": "Gaurishankar Conservation Area", "category": "CONSERVATION_AREA", "osm_query": "Gaurishankar Conservation Area, Nepal"},
+    {"name": "Khaptad National Park", "category": "NATIONAL_PARK", "osm_query": "Khaptad National Park, Nepal"}
+  ],
+  "protected_zone_fallbacks": [
+    {"name": "Annapurna Conservation Area", "category": "CONSERVATION_AREA", "bbox": [83.55, 28.22, 84.45, 29.34]},
+    {"name": "Manaslu Conservation Area", "category": "CONSERVATION_AREA", "bbox": [84.45, 28.34, 85.15, 28.76]},
+    {"name": "Shey Phoksundo National Park", "category": "NATIONAL_PARK", "bbox": [82.58, 28.88, 83.35, 29.46]}
+  ]
+}

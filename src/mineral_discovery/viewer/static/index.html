@@ -1,0 +1,759 @@
+<!--
+ Copyright 2026 Google LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mineral Discovery Explorer</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #070b12;
+    --panel: rgba(13, 19, 33, 0.94);
+    --panel-2: rgba(22, 31, 52, 0.9);
+    --border: rgba(148, 163, 184, 0.22);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --peg: #e879f9;
+    --hydro: #fb923c;
+    --mgc: #2dd4bf;
+    --iron: #f43f5e;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --rej: #f87171;
+    --accent: #38bdf8;
+  }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font: 12.5px/1.42 system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  #map { position: fixed; inset: 0; background: var(--bg); z-index: 1; }
+  .leaflet-control-attribution {
+    background: rgba(7, 11, 18, 0.78) !important;
+    color: var(--muted) !important;
+    font-size: 10px !important;
+  }
+  .leaflet-control-attribution a { color: var(--accent) !important; }
+  .leaflet-control-zoom { margin-top: 12px !important; margin-left: 356px !important; }
+
+  .pin-wrapper { background: transparent !important; border: none !important; }
+  .pin {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid #0f172a;
+    box-shadow: 0 0 0 2px rgba(255,255,255,0.68), 0 2px 8px rgba(0,0,0,0.75);
+    transition: transform 0.12s ease;
+    cursor: pointer;
+  }
+  .pin:hover, .pin.selected {
+    transform: scale(1.45);
+    box-shadow: 0 0 0 2.5px #fff, 0 0 14px rgba(56,189,248,0.92);
+  }
+  .pin.verdict-VERIFIED_CANDIDATE.sys-pegmatite_leucogranite { background: var(--peg); }
+  .pin.verdict-VERIFIED_CANDIDATE.sys-hydrothermal_alteration { background: var(--hydro); }
+  .pin.verdict-VERIFIED_CANDIDATE.sys-mg_carbonate_talc { background: var(--mgc); }
+  .pin.verdict-VERIFIED_CANDIDATE.sys-stratiform_iron { background: var(--iron); }
+  .pin.verdict-PROVISIONAL_TARGET { background: var(--warn); width: 12px; height: 12px; }
+  .pin.verdict-FALSIFIED_REJECTED { background: var(--rej); opacity: 0.75; width: 10px; height: 10px; border-radius: 2px; }
+
+  .card {
+    position: fixed; z-index: 1000; border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--panel); box-shadow: 0 10px 30px rgba(0,0,0,0.55);
+  }
+  #sidebar {
+    top: 12px; left: 12px; bottom: 12px; width: 334px;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .header { padding: 12px 14px 10px; border-bottom: 1px solid var(--border); }
+  .header h1 { margin: 0 0 2px; font-size: 14.5px; letter-spacing: 0.01em; }
+  .subtitle { color: var(--muted); font-size: 11.5px; }
+  .section { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  .section-title {
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.07em; color: var(--muted); margin-bottom: 6px;
+  }
+  .chip-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 8px; font-size: 11px; cursor: pointer;
+  }
+  .chip.active { background: rgba(56,189,248,0.2); border-color: var(--accent); color: #e0f2fe; }
+  .layer-row {
+    display: grid; grid-template-columns: auto 1fr 76px; align-items: center;
+    gap: 7px; margin: 4px 0; font-size: 11.5px;
+  }
+  .layer-row input[type="range"] { width: 76px; accent-color: var(--accent); margin: 0; }
+  #targetList {
+    flex: 1; overflow-y: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .t-item {
+    padding: 8px 10px; border-radius: 8px; background: var(--panel-2);
+    border: 1px solid transparent; cursor: pointer;
+  }
+  .t-item:hover { border-color: rgba(148,163,184,0.45); }
+  .t-item.selected { border-color: var(--accent); background: rgba(56,189,248,0.14); }
+  .t-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .t-id { font-weight: 700; font-size: 12px; }
+  .t-meta { color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .badge {
+    display: inline-block; padding: 1.5px 6px; border-radius: 999px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.03em;
+  }
+  .b-VERIFIED_CANDIDATE, .b-PASS { background: rgba(52,211,153,0.18); color: var(--ok); border: 1px solid rgba(52,211,153,0.45); }
+  .b-PROVISIONAL_TARGET, .b-WARN { background: rgba(251,191,36,0.16); color: var(--warn); border: 1px solid rgba(251,191,36,0.42); }
+  .b-FALSIFIED_REJECTED, .b-REJECT { background: rgba(248,113,113,0.16); color: var(--rej); border: 1px solid rgba(248,113,113,0.42); }
+  .b-peg { background: rgba(232,121,249,0.18); color: var(--peg); }
+  .b-hydro { background: rgba(251,146,60,0.18); color: var(--hydro); }
+  .b-mgc { background: rgba(45,212,191,0.18); color: var(--mgc); }
+  .b-iron { background: rgba(244,63,94,0.18); color: var(--iron); }
+  .b-pa { background: rgba(251,191,36,0.16); color: #fcd34d; border: 1px solid rgba(251,191,36,0.45); }
+  .b-np { background: rgba(248,113,113,0.18); color: #fca5a5; border: 1px solid rgba(248,113,113,0.48); }
+  .b-open { background: rgba(45,212,191,0.15); color: #5eead4; border: 1px solid rgba(45,212,191,0.42); }
+
+  #dossier {
+    top: 12px; right: 12px; bottom: 12px; width: 416px;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  #dossierBody { flex: 1; overflow-y: auto; padding: 12px 14px; display: grid; gap: 12px; align-content: start; }
+  .kv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .kv { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; }
+  .kv-k { color: var(--muted); font-size: 10px; text-transform: uppercase; }
+  .kv-v { font-weight: 700; font-size: 12.5px; margin-top: 1px; font-variant-numeric: tabular-nums; }
+  .thumb-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .thumb-box { background: #020617; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .thumb-box img { width: 100%; display: block; image-rendering: pixelated; }
+  .thumb-cap { padding: 4px 7px; font-size: 10.5px; color: var(--muted); }
+  .gate-card {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 9px; margin-bottom: 5px;
+  }
+  .gate-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .gate-meas { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; color: #cbd5e1; margin-top: 3px; }
+  .gate-note { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .spec-svg { width: 100%; height: 155px; background: #020617; border: 1px solid var(--border); border-radius: 8px; display: block; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .close-btn {
+    background: transparent; border: 1px solid var(--border); color: var(--muted);
+    border-radius: 6px; padding: 2px 7px; cursor: pointer; font-size: 11px;
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<aside id="sidebar" class="card">
+  <div class="header">
+    <h1 id="appTitle">Mineral Discovery Loop</h1>
+    <div class="subtitle" id="summaryLine">Loading open satellite scan...</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Scanned Corridors</div>
+    <div class="chip-grid" id="regionChips"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Filter Targets</div>
+    <div class="chip-grid" id="verdictChips" style="margin-bottom:5px;">
+      <button class="chip active" data-v="ALL">All</button>
+      <button class="chip" data-v="VERIFIED_CANDIDATE">Verified</button>
+      <button class="chip" data-v="PROVISIONAL_TARGET">Provisional</button>
+      <button class="chip" data-v="FALSIFIED_REJECTED">Falsified (Caught)</button>
+    </div>
+    <div class="chip-grid" id="systemChips" style="margin-bottom:5px;">
+      <button class="chip active" data-s="ALL">All 4 Tracks</button>
+      <button class="chip" data-s="pegmatite_leucogranite">Pegmatite</button>
+      <button class="chip" data-s="hydrothermal_alteration">Hydrothermal</button>
+      <button class="chip" data-s="mg_carbonate_talc">Mg-Carb / Talc</button>
+      <button class="chip" data-s="stratiform_iron">Stratiform Iron</button>
+    </div>
+    <div class="chip-grid" id="conservationChips">
+      <button class="chip active" data-c="ALL">All Land</button>
+      <button class="chip" data-c="OPEN">Non-Conservation (Open)</button>
+      <button class="chip" data-c="PROTECTED">Conservation / Park</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Basemap &amp; Prospectivity Layers (Hold Space to peek Satellite)</div>
+    <div class="chip-grid" id="basemapChips" style="margin-bottom:6px;">
+      <button class="chip active" data-b="satellite">Satellite</button>
+      <button class="chip" data-b="topo">OpenTopo</button>
+      <button class="chip" data-b="osm">OSM</button>
+    </div>
+    <div id="layerRows"></div>
+    <label class="layer-row" style="margin-top:5px;">
+      <input type="checkbox" id="toggleLabels" checked>
+      <span>Place Labels Overlay</span>
+      <span style="color:var(--muted);font-size:10px;text-align:right;">Open</span>
+    </label>
+    <label class="layer-row">
+      <input type="checkbox" id="toggleBoundaries" checked>
+      <span>Region Border &amp; Protected Areas</span>
+      <span style="color:var(--muted);font-size:10px;text-align:right;">Vector</span>
+    </label>
+  </div>
+
+  <div id="targetList"></div>
+</aside>
+
+<aside id="dossier" class="card" hidden>
+  <div class="header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+    <div>
+      <h1 id="dTitle">Target</h1>
+      <div class="subtitle" id="dSub"></div>
+    </div>
+    <button class="close-btn" id="closeDossier" type="button">Close</button>
+  </div>
+  <div id="dossierBody"></div>
+</aside>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+
+const map = L.map('map', {
+  zoomControl: true,
+  preferCanvas: false,
+});
+
+function fitMapBounds(bounds, opts = {}) {
+  if (!bounds) return;
+  const mapWidth = (map.getSize && map.getSize().x) || window.innerWidth || 1200;
+  const sidebarPad = Math.min(360, Math.max(24, Math.floor(mapWidth * 0.38)));
+  map.fitBounds(bounds, Object.assign({
+    paddingTopLeft: [sidebarPad, 24],
+    paddingBottomRight: [24, 24],
+    maxZoom: 10,
+  }, opts));
+}
+
+const bootstrapBounds = window.__EXPLORER_INITIAL_BOUNDS__ || null;
+if (bootstrapBounds) {
+  fitMapBounds(bootstrapBounds, { animate: false });
+} else {
+  map.setView([0, 0], 2, { animate: false });
+}
+
+const basemaps = {
+  satellite: L.tileLayer(
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    { attribution: 'Tiles &copy; Esri', maxNativeZoom: 18, maxZoom: 19 }
+  ),
+  topo: L.tileLayer(
+    'https://tile.opentopomap.org/{z}/{x}/{y}.png',
+    { attribution: '&copy; OpenTopoMap (CC-BY-SA)', maxNativeZoom: 17, maxZoom: 18 }
+  ),
+  osm: L.tileLayer(
+    'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    { attribution: '&copy; OpenStreetMap contributors', maxNativeZoom: 19, maxZoom: 19 }
+  ),
+};
+let activeBasemap = 'satellite';
+basemaps.satellite.addTo(map);
+
+const labelsLayer = L.tileLayer(
+  'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+  { attribution: 'Labels &copy; Esri', opacity: 0.78, maxNativeZoom: 18, zIndex: 450 }
+).addTo(map);
+
+const overlaySpecs = [
+  { id: 'bare_rock', name: 'Bare-Rock Mask', opacity: 0.45, visible: false, zIndex: 210 },
+  { id: 'sar_structural', name: 'Sub-Canopy L+C SAR', opacity: 0.65, visible: false, zIndex: 220 },
+  { id: 'pegmatite', name: 'Pegmatite / Leucogranite', opacity: 0.80, visible: true, zIndex: 230 },
+  { id: 'hydrothermal', name: 'Hydrothermal Alteration', opacity: 0.75, visible: true, zIndex: 240 },
+  { id: 'mg_carbonate', name: 'Mg-Carb / Talc / Gypsum', opacity: 0.75, visible: true, zIndex: 250 },
+  { id: 'stratiform_iron', name: 'Stratiform Iron Oxide', opacity: 0.75, visible: true, zIndex: 260 },
+];
+
+let overlaysMounted = false;
+const overlayLayers = overlaySpecs.map((spec) => {
+  const layer = L.tileLayer(`/tiles/${spec.id}/{z}/{x}/{y}.png`, {
+    opacity: spec.opacity,
+    maxNativeZoom: 13,
+    maxZoom: 19,
+    minZoom: 5,
+    zIndex: spec.zIndex,
+  });
+  return { spec, layer, visible: spec.visible, opacity: spec.opacity };
+});
+
+function mountVisibleOverlays() {
+  if (overlaysMounted) return;
+  overlaysMounted = true;
+  overlayLayers.forEach((entry) => {
+    if (entry.visible) {
+      entry.layer.setOpacity(entry.opacity);
+      entry.layer.addTo(map);
+    }
+  });
+}
+
+if (bootstrapBounds) {
+  mountVisibleOverlays();
+}
+
+overlayLayers.forEach((entry) => {
+  const row = document.createElement('label');
+  row.className = 'layer-row';
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.checked = entry.visible;
+  const label = document.createElement('span');
+  label.textContent = entry.spec.name;
+  const slider = document.createElement('input');
+  slider.type = 'range'; slider.min = 0; slider.max = 100;
+  slider.value = Math.round(entry.opacity * 100);
+  cb.addEventListener('change', () => {
+    entry.visible = cb.checked;
+    if (cb.checked) {
+      entry.layer.setOpacity(entry.opacity);
+      entry.layer.addTo(map);
+    } else {
+      map.removeLayer(entry.layer);
+    }
+  });
+  slider.addEventListener('input', () => {
+    entry.opacity = Number(slider.value) / 100;
+    entry.layer.setOpacity(entry.opacity);
+  });
+  row.append(cb, label, slider);
+  $('layerRows').append(row);
+});
+
+let peeking = false;
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && !peeking && !['INPUT', 'TEXTAREA', 'BUTTON'].includes(document.activeElement?.tagName)) {
+    e.preventDefault();
+    peeking = true;
+    overlayLayers.forEach((entry) => { if (entry.visible) entry.layer.setOpacity(0); });
+  }
+});
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'Space' && peeking) {
+    peeking = false;
+    overlayLayers.forEach((entry) => { if (entry.visible) entry.layer.setOpacity(entry.opacity); });
+  }
+});
+
+document.querySelectorAll('#basemapChips .chip').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.b;
+    if (key === activeBasemap) return;
+    map.removeLayer(basemaps[activeBasemap]);
+    basemaps[key].addTo(map);
+    basemaps[key].bringToBack();
+    activeBasemap = key;
+    document.querySelectorAll('#basemapChips .chip').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+
+$('toggleLabels').addEventListener('change', (e) => {
+  if (e.target.checked) labelsLayer.addTo(map);
+  else map.removeLayer(labelsLayer);
+});
+
+const markerGroup = L.layerGroup().addTo(map);
+let boundaryLayer = null;
+let reportData = null;
+let regionMeta = {};
+let selectedRegion = 'ALL';
+let selectedVerdict = 'ALL';
+let selectedSystem = 'ALL';
+let selectedConservation = 'ALL';
+let selectedTargetId = null;
+
+function abbreviateProtectedName(name) {
+  return String(name || '')
+    .replace(/Conservation Area/gi, 'CA')
+    .replace(/National Park/gi, 'NP')
+    .replace(/Hunting Reserve/gi, 'HR')
+    .replace(/Wildlife Reserve/gi, 'WR')
+    .replace(/Wildlife Sanctuary/gi, 'WS');
+}
+
+function isTargetProtected(t) {
+  const ec = t.economic_context || {};
+  if (typeof ec.is_conservation_area === 'boolean') return ec.is_conservation_area;
+  return (ec.protected_areas || []).length > 0;
+}
+
+function conservationBadgeHtml(t) {
+  const ec = t.economic_context || {};
+  if (!isTargetProtected(t)) {
+    return '<span class="badge b-open">Non-Conservation (Open)</span>';
+  }
+  const st = ec.conservation_status || 'CONSERVATION_AREA';
+  const cls = st === 'NATIONAL_PARK' ? 'b-np' : 'b-pa';
+  const shortName = (ec.protected_areas || []).map(abbreviateProtectedName).join(', ');
+  return `<span class="badge ${cls}">Protected: ${shortName || st}</span>`;
+}
+
+function formatCoords(lat, lon) {
+  const ns = lat >= 0 ? 'N' : 'S';
+  const ew = lon >= 0 ? 'E' : 'W';
+  return `${Math.abs(lat).toFixed(5)}°${ns}, ${Math.abs(lon).toFixed(5)}°${ew}`;
+}
+
+function filteredTargets() {
+  if (!reportData) return [];
+  return reportData.targets.filter((t) => {
+    if (selectedRegion !== 'ALL' && t.region_id !== selectedRegion) return false;
+    if (selectedVerdict !== 'ALL' && t.verdict !== selectedVerdict) return false;
+    if (selectedSystem !== 'ALL' && t.mineral_system !== selectedSystem) return false;
+    if (selectedConservation === 'OPEN' && isTargetProtected(t)) return false;
+    if (selectedConservation === 'PROTECTED' && !isTargetProtected(t)) return false;
+    return true;
+  });
+}
+
+function drawSpectrumSvg(target, endmembers) {
+  const s2Wl = [490, 560, 665, 865, 1610, 2190];
+  const aWl = [1656, 2167, 2209, 2262, 2336, 2395];
+  const ref = endmembers[target.best_usgs_match];
+  const W = 382, H = 152, padL = 32, padR = 12, padT = 16, padB = 22;
+  const xMap = (wl) => padL + ((wl - 450) / (2450 - 450)) * (W - padL - padR);
+  const yMap = (v) => padT + (1 - Math.max(0, Math.min(1, Number(v) || 0))) * (H - padT - padB);
+  const poly = (wls, vals) => wls.map((w, i) => `${xMap(w).toFixed(1)},${yMap(vals[i]).toFixed(1)}`).join(' ');
+
+  let asterPath = '';
+  let asterRefPath = '';
+  if (target.aster_swir_spectrum && target.aster_swir_spectrum.length === 6) {
+    const scale = target.aster_swir_spectrum[0] > 0.01 ? (target.s2_spectrum[4] / target.aster_swir_spectrum[0]) : 1.0;
+    const aScaled = target.aster_swir_spectrum.map((v) => Math.min(1, v * scale));
+    asterPath = `<polyline fill="none" stroke="#e879f9" stroke-width="2" points="${poly(aWl, aScaled)}"/>` +
+      aWl.map((w, i) => `<circle cx="${xMap(w).toFixed(1)}" cy="${yMap(aScaled[i]).toFixed(1)}" r="2.6" fill="#e879f9"/>`).join('');
+  }
+  if (ref) {
+    asterRefPath = `<polyline fill="none" stroke="rgba(148,163,184,0.55)" stroke-width="1.4" stroke-dasharray="4 3" points="${poly(s2Wl, ref.s2_reflectance)}"/>`;
+  }
+  let emitPath = '';
+  if (target.emit_verification && target.emit_verification.wavelengths_nm && target.emit_verification.reflectance) {
+    const ew = target.emit_verification.wavelengths_nm;
+    const er = target.emit_verification.reflectance;
+    const segs = [];
+    let cur = [];
+    for (let i = 0; i < ew.length; i++) {
+      if (er[i] !== null && er[i] !== undefined && ew[i] >= 450 && ew[i] <= 2450) {
+        cur.push(`${xMap(ew[i]).toFixed(1)},${yMap(er[i]).toFixed(1)}`);
+      } else {
+        if (cur.length > 1) segs.push(cur.join(' '));
+        cur = [];
+      }
+    }
+    if (cur.length > 1) segs.push(cur.join(' '));
+    emitPath = segs.map((pts) => `<polyline fill="none" stroke="#34d399" stroke-width="1.8" points="${pts}"/>`).join('');
+  }
+  const s2Path = `<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${poly(s2Wl, target.s2_spectrum)}"/>` +
+    s2Wl.map((w, i) => `<circle cx="${xMap(w).toFixed(1)}" cy="${yMap(target.s2_spectrum[i]).toFixed(1)}" r="2.6" fill="#38bdf8"/>`).join('');
+
+  return `<svg class="spec-svg" viewBox="0 0 ${W} ${H}">
+    <rect x="${xMap(855).toFixed(1)}" y="${padT}" width="${(xMap(935)-xMap(855)).toFixed(1)}" height="${H-padT-padB}" fill="rgba(239,68,68,0.13)"/>
+    <rect x="${xMap(1730).toFixed(1)}" y="${padT}" width="${(xMap(1775)-xMap(1730)).toFixed(1)}" height="${H-padT-padB}" fill="rgba(45,212,191,0.13)"/>
+    <rect x="${xMap(2180).toFixed(1)}" y="${padT}" width="${(xMap(2225)-xMap(2180)).toFixed(1)}" height="${H-padT-padB}" fill="rgba(232,121,249,0.14)"/>
+    <rect x="${xMap(2240).toFixed(1)}" y="${padT}" width="${(xMap(2285)-xMap(2240)).toFixed(1)}" height="${H-padT-padB}" fill="rgba(56,189,248,0.12)"/>
+    <rect x="${xMap(2300).toFixed(1)}" y="${padT}" width="${(xMap(2355)-xMap(2300)).toFixed(1)}" height="${H-padT-padB}" fill="rgba(248,113,113,0.13)"/>
+    <text x="${xMap(895).toFixed(1)}" y="11" fill="#f87171" font-size="8.5" text-anchor="middle">Fe³⁺</text>
+    <text x="${xMap(1752).toFixed(1)}" y="11" fill="#2dd4bf" font-size="8.5" text-anchor="middle">Gyp</text>
+    <text x="${xMap(2200).toFixed(1)}" y="11" fill="#e879f9" font-size="8.5" text-anchor="middle">Al-OH</text>
+    <text x="${xMap(2328).toFixed(1)}" y="11" fill="#f87171" font-size="8.5" text-anchor="middle">Mg/CO₃</text>
+    <line x1="${padL}" y1="${H-padB}" x2="${W-padR}" y2="${H-padB}" stroke="#334155"/>
+    <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H-padB}" stroke="#334155"/>
+    ${[500, 1000, 1600, 2200].map((w) => `<text x="${xMap(w).toFixed(1)}" y="${H-6}" fill="#94a3b8" font-size="9" text-anchor="middle">${w}nm</text>`).join('')}
+    <text x="6" y="${yMap(0.8).toFixed(1)}" fill="#94a3b8" font-size="9">0.8</text>
+    <text x="6" y="${yMap(0.4).toFixed(1)}" fill="#94a3b8" font-size="9">0.4</text>
+    ${asterRefPath}${emitPath}${s2Path}${asterPath}
+  </svg>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:10.5px;color:var(--muted);margin-top:4px;">
+    <span><b style="color:#34d399">—</b> NASA EMIT (285-band)</span>
+    <span><b style="color:#38bdf8">—</b> Sentinel-2 (20m)</span>
+    <span><b style="color:#e879f9">—</b> ASTER SWIR (30m)</span>
+    <span><b style="color:#94a3b8">---</b> USGS Ref (${target.best_usgs_match})</span>
+  </div>`;
+}
+
+function openDossier(target) {
+  selectedTargetId = target.target_id;
+  map.flyTo([target.lat, target.lon], 13, { duration: 0.65 });
+  renderPinsAndList();
+
+  $('dossier').hidden = false;
+  $('dTitle').textContent = target.target_id;
+  $('dSub').innerHTML = `<span class="badge b-${target.verdict}">${target.verdict}</span> ${conservationBadgeHtml(target)} &nbsp;${target.region_name}`;
+
+  const tirBadges = Object.entries(target.aster_tir_indices || {})
+    .map(([k, v]) => `<span class="chip">${k.replace('aster_', '').toUpperCase()}: <b>${Number(v).toFixed(3)}</b></span>`)
+    .join(' ');
+  const isPa = isTargetProtected(target);
+  const paText = isPa
+    ? `<b>YES</b> — ${(target.economic_context.protected_areas || []).join(', ')} (${target.economic_context.conservation_status || 'PROTECTED'})`
+    : '<b>NO</b> — Outside Protected Areas (Open)';
+
+  const emitHtml = (target.emit_granules || []).length
+    ? target.emit_granules.map((g) => `<div style="font-size:11px;margin-bottom:3px;">
+        <code>${g.granule_id}</code> (${String(g.time_start || '').slice(0, 10)})
+        ${g.reflectance_url ? `· <a href="${g.reflectance_url}" target="_blank" rel="noopener">NASA LP DAAC .nc</a>` : ''}
+      </div>`).join('')
+    : '<div style="color:var(--muted);font-size:11px;">No CMR granules attached (falsified or no overpass).</div>';
+
+  const ev = target.emit_verification;
+  const emitMgFeLine = (ev && (ev.bd_magnesite_2300 !== undefined || ev.bd_gypsum_1750 !== undefined))
+    ? `<div class="gate-meas">Mg2300=${ev.bd_magnesite_2300 ?? 0} · Talc2315=${ev.bd_talc_2315 ?? 0} · Dol2320=${ev.bd_dolomite_2320 ?? 0} · Gyp1750=${ev.bd_gypsum_1750 ?? 0} · CO₃ min=${ev.carb_min_nm ? ev.carb_min_nm + 'nm' : '—'} · Fe min=${ev.fe_min_nm ? ev.fe_min_nm + 'nm' : '—'}</div>`
+    : '';
+  const shadowWarnHtml = (ev && ev.is_shadow)
+    ? `<div style="margin:4px 0;color:#fbbf24;font-size:11px;"><b>Topographic Shadow:</b> VNIR=${ev.vnir_continuum ?? '?'}, SWIR=${ev.swir_continuum ?? '?'} (&lt; sunlit continuum floor) — band depths &amp; Tetracorder IDs suppressed.</div>`
+    : '';
+  const emitSummaryHtml = ev ? `
+    <div class="gate-card" style="border-color:rgba(52,211,153,0.45);">
+      <div class="section-title" style="color:#34d399;margin-bottom:4px;">NASA EMIT 285-Band &amp; JPL Tetracorder ID (${ev.acquisition_date})</div>
+      ${shadowWarnHtml}
+      <div><b>JPL Group 1 (Fe-Oxides):</b> ${ev.jpl_group1_mineral} (depth ${Number(ev.jpl_group1_depth).toFixed(3)})</div>
+      <div><b>JPL Group 2 (Clays/Micas/Carb):</b> ${ev.jpl_group2_mineral} (depth ${Number(ev.jpl_group2_depth).toFixed(3)})</div>
+      <div class="gate-meas">SWIR min: ${ev.swir_min_nm ? ev.swir_min_nm + ' nm' : 'flat'} · Fe880=${ev.bd_fe_880} · Arg2165=${ev.bd_argillic_2165} · AlOH2200=${ev.bd_aloh_2200} · BOH2250=${ev.bd_boh_feoh_2250} · CO3=${ev.bd_carbonate_2335}</div>
+      ${emitMgFeLine}
+      <div class="gate-note">Granule: <code>${ev.granule_id}</code> (NDSI=${ev.ndsi}, NDVI=${ev.ndvi}${ev.swir_continuum ? `, SWIR cont=${ev.swir_continuum}` : ''})</div>
+    </div>` : '';
+
+  $('dossierBody').innerHTML = `
+    <div class="kv-grid">
+      <div class="kv"><div class="kv-k">Fine Score</div><div class="kv-v">${target.fine_score.toFixed(3)}</div></div>
+      <div class="kv"><div class="kv-k">Elevation</div><div class="kv-v">${target.elevation_m.toFixed(0)} m</div></div>
+      <div class="kv"><div class="kv-k">Slope / TPI</div><div class="kv-v">${target.slope_deg.toFixed(1)}° / ${target.tpi_m >= 0 ? '+' : ''}${target.tpi_m.toFixed(0)}m</div></div>
+      <div class="kv"><div class="kv-k">Outcrop Area</div><div class="kv-v">${(target.outcrop_area_m2 / 1000).toFixed(1)}k m²</div></div>
+      <div class="kv"><div class="kv-k">MAD SNR z</div><div class="kv-v">${target.mad_z_score.toFixed(2)} σ</div></div>
+      <div class="kv"><div class="kv-k">USGS SAM</div><div class="kv-v">${target.best_usgs_sam_deg.toFixed(1)}°</div></div>
+    </div>
+    ${emitSummaryHtml}
+    <div class="thumb-row">
+      <div class="thumb-box"><img src="/${target.rgb_thumbnail_relpath}" alt="RGB"><div class="thumb-cap">Sentinel-2 True Color (20m)</div></div>
+      <div class="thumb-box"><img src="/${target.swir_thumbnail_relpath}" alt="SWIR"><div class="thumb-cap">SWIR Mineral (B12/B11/B8A)</div></div>
+    </div>
+    <div>
+      <div class="section-title">Multi-Sensor Spectral Curve (285-Band EMIT + S2 + ASTER)</div>
+      ${drawSpectrumSvg(target, reportData.usgs_endmembers || {})}
+      ${tirBadges ? `<div class="chip-grid" style="margin-top:6px;">${tirBadges}</div>` : ''}
+    </div>
+    <div>
+      <div class="section-title">6-Gate Deterministic Falsification Scorecard</div>
+      ${target.gates.map((g) => `<div class="gate-card">
+        <div class="gate-top"><b>${g.title}</b><span class="badge b-${g.status}">${g.status}</span></div>
+        <div class="gate-meas">${g.measured}</div>
+        <div class="gate-note">${g.rationale}</div>
+      </div>`).join('')}
+    </div>
+    <div class="gate-card">
+      <div class="section-title" style="margin-bottom:4px;">Access &amp; Regulatory Context (Non-Scoring)</div>
+      <div><b>Coords:</b> <code>${formatCoords(target.lat, target.lon)}</code></div>
+      <div><b>Nearest Road:</b> ${Number(target.economic_context.nearest_road_km || 0).toFixed(1)} km to ${target.economic_context.nearest_road_name}</div>
+      <div><b>Conservation:</b> ${paText}</div>
+    </div>
+    <div class="gate-card">
+      <div class="section-title" style="margin-bottom:4px;">NASA EMIT 285-Band Hyperspectral Overpasses</div>
+      ${emitHtml}
+    </div>
+  `;
+}
+
+$('closeDossier').addEventListener('click', () => {
+  $('dossier').hidden = true;
+  selectedTargetId = null;
+  renderPinsAndList();
+});
+
+function renderPinsAndList() {
+  const list = filteredTargets();
+  markerGroup.clearLayers();
+  for (const t of list) {
+    const isSel = t.target_id === selectedTargetId;
+    const size = t.verdict === 'VERIFIED_CANDIDATE' ? 14 : (t.verdict === 'PROVISIONAL_TARGET' ? 12 : 10);
+    const icon = L.divIcon({
+      className: 'pin-wrapper',
+      html: `<div class="pin verdict-${t.verdict} sys-${t.mineral_system}${isSel ? ' selected' : ''}"></div>`,
+      iconSize: [size, size],
+      iconAnchor: [size / 2, size / 2],
+    });
+    const m = L.marker([t.lat, t.lon], {
+      icon,
+      title: `${t.target_id} (${t.verdict}, score ${t.fine_score.toFixed(3)})`,
+      zIndexOffset: isSel ? 1000 : (t.verdict === 'VERIFIED_CANDIDATE' ? 500 : 100),
+    });
+    m.on('click', () => openDossier(t));
+    m.addTo(markerGroup);
+  }
+
+  $('targetList').innerHTML = '';
+  for (const t of list) {
+    const item = document.createElement('div');
+    item.className = 't-item' + (t.target_id === selectedTargetId ? ' selected' : '');
+    const sysCls = ({
+      pegmatite_leucogranite: 'b-peg',
+      hydrothermal_alteration: 'b-hydro',
+      mg_carbonate_talc: 'b-mgc',
+      stratiform_iron: 'b-iron',
+    }[t.mineral_system] || 'b-hydro');
+    const sysTxt = ({
+      pegmatite_leucogranite: 'Pegmatite',
+      hydrothermal_alteration: 'Hydrothermal',
+      mg_carbonate_talc: 'Mg-Carb/Talc',
+      stratiform_iron: 'Stratiform Fe',
+    }[t.mineral_system] || t.mineral_system);
+    item.innerHTML = `
+      <div class="t-top">
+        <span class="t-id">${t.target_id}</span>
+        <span><span class="badge ${sysCls}">${sysTxt}</span> <span class="badge b-${t.verdict}">${t.verdict.split('_')[0]}</span></span>
+      </div>
+      <div style="margin-top:3px;">${conservationBadgeHtml(t)}</div>
+      <div class="t-meta">Score <b>${t.fine_score.toFixed(3)}</b> · ${t.elevation_m.toFixed(0)}m · ${t.best_usgs_match} (${t.best_usgs_sam_deg.toFixed(1)}°) · Road ${Number(t.economic_context.nearest_road_km || 0).toFixed(0)}km</div>
+    `;
+    item.addEventListener('click', () => openDossier(t));
+    $('targetList').append(item);
+  }
+}
+
+document.querySelectorAll('#verdictChips .chip').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#verdictChips .chip').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedVerdict = btn.dataset.v;
+    renderPinsAndList();
+  });
+});
+
+document.querySelectorAll('#systemChips .chip').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#systemChips .chip').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedSystem = btn.dataset.s;
+    renderPinsAndList();
+  });
+});
+
+document.querySelectorAll('#conservationChips .chip').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#conservationChips .chip').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedConservation = btn.dataset.c;
+    renderPinsAndList();
+  });
+});
+
+$('toggleBoundaries').addEventListener('change', (e) => {
+  if (!boundaryLayer) return;
+  if (e.target.checked) boundaryLayer.addTo(map);
+  else map.removeLayer(boundaryLayer);
+});
+
+fetch('/api/boundaries').then((r) => r.json()).then((gj) => {
+  if (!gj || !gj.features || !gj.features.length) return;
+  boundaryLayer = L.geoJSON(gj, {
+    style: (feat) => {
+      const cat = (feat.properties && feat.properties.category) || '';
+      if (cat === 'COUNTRY_BORDER') {
+        return { fill: false, color: '#e2e8f0', opacity: 0.9, weight: 2, dashArray: '7 4' };
+      }
+      if (cat === 'NATIONAL_PARK') {
+        return { fillColor: '#f87171', fillOpacity: 0.14, color: '#f87171', opacity: 0.8, weight: 1.5, dashArray: '4 3' };
+      }
+      return { fillColor: '#fbbf24', fillOpacity: 0.12, color: '#fbbf24', opacity: 0.8, weight: 1.5, dashArray: '4 3' };
+    },
+    onEachFeature: (feat, layer) => {
+      const name = feat.properties && feat.properties.name;
+      if (name) layer.bindTooltip(name, { sticky: true });
+    },
+  });
+  if ($('toggleBoundaries').checked) boundaryLayer.addTo(map);
+}).catch(() => {});
+
+Promise.all([
+  fetch('/api/report').then((r) => r.json()),
+  fetch('/api/config').then((r) => r.json()).catch(() => ({})),
+]).then(([data, cfg]) => {
+  reportData = data;
+  regionMeta = Object.assign({}, data.region_metadata || {}, cfg || {});
+  const uiTitle = regionMeta.ui_title || regionMeta.name || 'Mineral Discovery Loop';
+  document.title = uiTitle;
+  $('appTitle').textContent = uiTitle;
+
+  const vCnt = data.targets.filter((t) => t.verdict === 'VERIFIED_CANDIDATE').length;
+  const pCnt = data.targets.filter((t) => t.verdict === 'PROVISIONAL_TARGET').length;
+  const fCnt = data.targets.filter((t) => t.verdict === 'FALSIFIED_REJECTED').length;
+  const openCnt = data.targets.filter((t) => t.verdict !== 'FALSIFIED_REJECTED' && !isTargetProtected(t)).length;
+  const paCnt = data.targets.filter((t) => t.verdict !== 'FALSIFIED_REJECTED' && isTargetProtected(t)).length;
+  $('summaryLine').textContent = `${vCnt} verified · ${pCnt} prov · ${fCnt} falsified · ${openCnt} open / ${paCnt} protected`;
+
+  const shortMap = regionMeta.corridor_short_names || {};
+  const deriveShortName = (r) => {
+    if (shortMap[r.region_id]) return shortMap[r.region_id];
+    const clean = String(r.name || r.region_id).split('(')[0].trim();
+    return clean.length <= 22 ? clean : r.region_id.replace(/_/g, ' ');
+  };
+
+  const makeRegionBtn = (id, label, bounds) => {
+    const btn = document.createElement('button');
+    btn.className = 'chip' + (id === 'ALL' ? ' active' : '');
+    btn.textContent = label;
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#regionChips .chip').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedRegion = id;
+      if (bounds) fitMapBounds(bounds, { maxZoom: 11 });
+      renderPinsAndList();
+    });
+    $('regionChips').append(btn);
+  };
+
+  const allLons = data.regions.flatMap((r) => [r.bbox[0], r.bbox[2]]);
+  const allLats = data.regions.flatMap((r) => [r.bbox[1], r.bbox[3]]);
+  let allBounds = allLons.length
+    ? [[Math.min(...allLats), Math.min(...allLons)], [Math.max(...allLats), Math.max(...allLons)]]
+    : null;
+  if (!allBounds && data.targets && data.targets.length) {
+    const tLons = data.targets.map((t) => t.lon);
+    const tLats = data.targets.map((t) => t.lat);
+    allBounds = [[Math.min(...tLats), Math.min(...tLons)], [Math.max(...tLats), Math.max(...tLons)]];
+  }
+  if (!allBounds && regionMeta.initial_bounds) {
+    allBounds = regionMeta.initial_bounds;
+  }
+  if (allBounds) {
+    fitMapBounds(allBounds, { animate: false, maxZoom: data.regions.length <= 1 ? 10 : 9 });
+  }
+  mountVisibleOverlays();
+
+  const allLabel = regionMeta.country_name
+    ? `All ${regionMeta.country_name} (${data.regions.length})`
+    : `All Corridors (${data.regions.length})`;
+  makeRegionBtn('ALL', allLabel, allBounds);
+
+  for (const r of data.regions) {
+    const rb = [[r.bbox[1], r.bbox[0]], [r.bbox[3], r.bbox[2]]];
+    makeRegionBtn(r.region_id, `${deriveShortName(r)} (${(r.bare_rock_fraction * 100).toFixed(0)}%)`, rb);
+  }
+  renderPinsAndList();
+}).catch((err) => {
+  $('summaryLine').textContent = `Error loading scan report: ${err}`;
+});
+</script>
+</body>
+</html>
