@@ -142,6 +142,14 @@ class RasterTileStore:
         np.zeros((TILE_SIZE, TILE_SIZE, 4), dtype=np.uint8)
     )
 
+  def available_layers(self) -> list[str]:
+    """Returns supported layer IDs present in at least one loaded raster."""
+    return [
+        layer
+        for layer in SUPPORTED_LAYERS
+        if any(layer in entry for entry in self._rasters)
+    ]
+
   def bounds_wgs84(self) -> tuple[float, float, float, float] | None:
     """Returns union (lon_min, lat_min, lon_max, lat_max) of loaded rasters."""
     if not self._rasters:

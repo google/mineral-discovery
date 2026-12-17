@@ -107,6 +107,8 @@ def make_explorer_handler(
         round((b[0][0] + b[1][0]) / 2.0, 6),
         round((b[0][1] + b[1][1]) / 2.0, 6),
     ]
+  if 'available_layers' not in merged_meta:
+    merged_meta['available_layers'] = tile_store.available_layers()
   meta_bytes = json.dumps(merged_meta).encode('utf-8')
 
   raw_index, index_ctype = static_assets['index.html']

@@ -45,6 +45,10 @@ class ViewerTest(unittest.TestCase):
     # Must never hardcode a regional center (e.g., Nepal 28.65, 84.25).
     self.assertNotIn('28.65', html)
     self.assertNotIn('84.25', html)
+    # Opacity label/readout & exclusive-All multi-select chip helpers.
+    self.assertIn('<span>Opacity</span>', html)
+    self.assertIn('toggleExclusiveAll', html)
+    self.assertIn('class="layer-header"', html)
 
   def test_http_server_routes_and_southern_hemisphere_initial_bounds(
       self,
@@ -103,6 +107,16 @@ class ViewerTest(unittest.TestCase):
           )
           self.assertAlmostEqual(cfg['initial_center'][0], -22.225, places=3)
           self.assertAlmostEqual(cfg['initial_center'][1], -68.85, places=3)
+          self.assertEqual(
+              set(cfg['available_layers']),
+              {
+                  'pegmatite',
+                  'hydrothermal',
+                  'mg_carbonate',
+                  'stratiform_iron',
+                  'bare_rock',
+              },
+          )
         with urllib.request.urlopen(f'{base}/api/boundaries') as resp:
           self.assertEqual(resp.headers.get('Cache-Control'), 'no-cache')
           gj = json.loads(resp.read().decode('utf-8'))

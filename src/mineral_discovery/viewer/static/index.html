@@ -96,11 +96,34 @@
     border-radius: 6px; padding: 4px 8px; font-size: 11px; cursor: pointer;
   }
   .chip.active { background: rgba(56,189,248,0.2); border-color: var(--accent); color: #e0f2fe; }
+  .layer-header {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 10px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--muted); margin: 2px 0 3px;
+  }
   .layer-row {
-    display: grid; grid-template-columns: auto 1fr 76px; align-items: center;
+    display: grid; grid-template-columns: 1fr 102px; align-items: center;
     gap: 7px; margin: 4px 0; font-size: 11.5px;
   }
-  .layer-row input[type="range"] { width: 76px; accent-color: var(--accent); margin: 0; }
+  .layer-row.layer-static {
+    grid-template-columns: auto 1fr auto;
+  }
+  .layer-toggle {
+    display: flex; align-items: center; gap: 7px; min-width: 0; cursor: pointer;
+  }
+  .layer-toggle input[type="checkbox"] { margin: 0; flex-shrink: 0; }
+  .layer-toggle span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .opacity-ctrl {
+    display: flex; align-items: center; gap: 5px; justify-content: flex-end;
+  }
+  .opacity-ctrl input[type="range"] { width: 66px; accent-color: var(--accent); margin: 0; cursor: pointer; }
+  .opacity-pct {
+    width: 30px; text-align: right; font-size: 10px; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .layer-row.layer-off .opacity-ctrl { opacity: 0.42; }
+  .layer-row.layer-off .opacity-ctrl input[type="range"] { cursor: not-allowed; }
+  .layer-row.layer-unavailable .layer-toggle { opacity: 0.5; cursor: not-allowed; }
   #targetList {
     flex: 1; overflow-y: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
   }
@@ -196,17 +219,18 @@
   <div class="section">
     <div class="section-title">Basemap &amp; Prospectivity Layers (Hold Space to peek Satellite)</div>
     <div class="chip-grid" id="basemapChips" style="margin-bottom:6px;">
-      <button class="chip active" data-b="satellite">Satellite</button>
-      <button class="chip" data-b="topo">OpenTopo</button>
-      <button class="chip" data-b="osm">OSM</button>
+      <button class="chip active" type="button" data-b="satellite">Satellite</button>
+      <button class="chip" type="button" data-b="topo">OpenTopo</button>
+      <button class="chip" type="button" data-b="osm">OSM</button>
     </div>
+    <div class="layer-header"><span>Overlay Layer</span><span>Opacity</span></div>
     <div id="layerRows"></div>
-    <label class="layer-row" style="margin-top:5px;">
+    <label class="layer-row layer-static" style="margin-top:5px;">
       <input type="checkbox" id="toggleLabels" checked>
       <span>Place Labels Overlay</span>
       <span style="color:var(--muted);font-size:10px;text-align:right;">Open</span>
     </label>
-    <label class="layer-row">
+    <label class="layer-row layer-static">
       <input type="checkbox" id="toggleBoundaries" checked>
       <span>Region Border &amp; Protected Areas</span>
       <span style="color:var(--muted);font-size:10px;text-align:right;">Vector</span>
@@ -292,10 +316,10 @@ const overlayLayers = overlaySpecs.map((spec) => {
     opacity: spec.opacity,
     maxNativeZoom: 13,
     maxZoom: 19,
-    minZoom: 5,
+    minZoom: 2,
     zIndex: spec.zIndex,
   });
-  return { spec, layer, visible: spec.visible, opacity: spec.opacity };
+  return { spec, layer, visible: spec.visible, opacity: spec.opacity, available: true };
 });
 
 function mountVisibleOverlays() {
@@ -313,48 +337,110 @@ if (bootstrapBounds) {
   mountVisibleOverlays();
 }
 
+let peeking = false;
+
+function syncOverlayRow(entry) {
+  const pct = Math.round(entry.opacity * 100);
+  entry.cb.checked = entry.visible && entry.available;
+  entry.cb.disabled = !entry.available;
+  entry.slider.value = String(pct);
+  entry.slider.disabled = !entry.visible || !entry.available;
+  entry.pctEl.textContent = entry.available ? `${pct}%` : 'N/A';
+  entry.row.classList.toggle('layer-off', !entry.visible || !entry.available);
+  entry.row.classList.toggle('layer-unavailable', !entry.available);
+  if (!entry.available) {
+    entry.slider.title = 'No raster tiles loaded for this layer';
+    entry.toggleLabel.title = 'No raster tiles loaded for this layer (check output_dir/rasters/)';
+  } else if (!entry.visible) {
+    entry.slider.title = 'Enable this layer to adjust opacity';
+    entry.toggleLabel.title = '';
+  } else {
+    entry.slider.title = `${entry.spec.name} opacity (${pct}%)`;
+    entry.toggleLabel.title = '';
+  }
+  if (entry.visible && entry.available && !peeking && map.hasLayer(entry.layer)) {
+    entry.layer.setOpacity(entry.opacity);
+  }
+}
+
 overlayLayers.forEach((entry) => {
-  const row = document.createElement('label');
+  const row = document.createElement('div');
   row.className = 'layer-row';
+  const toggleLabel = document.createElement('label');
+  toggleLabel.className = 'layer-toggle';
   const cb = document.createElement('input');
   cb.type = 'checkbox';
   cb.checked = entry.visible;
   const label = document.createElement('span');
   label.textContent = entry.spec.name;
+  toggleLabel.append(cb, label);
+
+  const ctrl = document.createElement('span');
+  ctrl.className = 'opacity-ctrl';
   const slider = document.createElement('input');
-  slider.type = 'range'; slider.min = 0; slider.max = 100;
+  slider.type = 'range'; slider.min = 0; slider.max = 100; slider.step = 1;
   slider.value = Math.round(entry.opacity * 100);
+  slider.setAttribute('aria-label', `${entry.spec.name} opacity`);
+  const pctEl = document.createElement('span');
+  pctEl.className = 'opacity-pct';
+  ctrl.append(slider, pctEl);
+
+  entry.row = row;
+  entry.toggleLabel = toggleLabel;
+  entry.cb = cb;
+  entry.slider = slider;
+  entry.pctEl = pctEl;
+
   cb.addEventListener('change', () => {
     entry.visible = cb.checked;
-    if (cb.checked) {
-      entry.layer.setOpacity(entry.opacity);
-      entry.layer.addTo(map);
-    } else {
+    if (entry.visible && entry.available) {
+      entry.layer.setOpacity(peeking ? 0 : entry.opacity);
+      if (!map.hasLayer(entry.layer)) entry.layer.addTo(map);
+    } else if (map.hasLayer(entry.layer)) {
       map.removeLayer(entry.layer);
     }
+    syncOverlayRow(entry);
   });
-  slider.addEventListener('input', () => {
-    entry.opacity = Number(slider.value) / 100;
-    entry.layer.setOpacity(entry.opacity);
-  });
-  row.append(cb, label, slider);
+  const onOpacityChange = () => {
+    entry.opacity = Math.max(0, Math.min(1, Number(slider.value) / 100));
+    if (entry.visible && entry.available && !map.hasLayer(entry.layer)) {
+      entry.layer.addTo(map);
+    }
+    syncOverlayRow(entry);
+  };
+  slider.addEventListener('input', onOpacityChange);
+  slider.addEventListener('change', onOpacityChange);
+  syncOverlayRow(entry);
+
+  row.append(toggleLabel, ctrl);
   $('layerRows').append(row);
 });
 
-let peeking = false;
+function restoreFromPeek() {
+  if (!peeking) return;
+  peeking = false;
+  overlayLayers.forEach((entry) => {
+    if (entry.visible && entry.available && map.hasLayer(entry.layer)) {
+      entry.layer.setOpacity(entry.opacity);
+    }
+  });
+}
+
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Space' && !peeking && !['INPUT', 'TEXTAREA', 'BUTTON'].includes(document.activeElement?.tagName)) {
     e.preventDefault();
     peeking = true;
-    overlayLayers.forEach((entry) => { if (entry.visible) entry.layer.setOpacity(0); });
+    overlayLayers.forEach((entry) => {
+      if (entry.visible && entry.available && map.hasLayer(entry.layer)) {
+        entry.layer.setOpacity(0);
+      }
+    });
   }
 });
 window.addEventListener('keyup', (e) => {
-  if (e.code === 'Space' && peeking) {
-    peeking = false;
-    overlayLayers.forEach((entry) => { if (entry.visible) entry.layer.setOpacity(entry.opacity); });
-  }
+  if (e.code === 'Space') restoreFromPeek();
 });
+window.addEventListener('blur', restoreFromPeek);
 
 document.querySelectorAll('#basemapChips .chip').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -378,10 +464,10 @@ const markerGroup = L.layerGroup().addTo(map);
 let boundaryLayer = null;
 let reportData = null;
 let regionMeta = {};
-let selectedRegion = 'ALL';
-let selectedVerdict = 'ALL';
-let selectedSystem = 'ALL';
-let selectedConservation = 'ALL';
+const selectedRegions = new Set();       // empty = ALL
+const selectedVerdicts = new Set();      // empty = ALL
+const selectedSystems = new Set();       // empty = ALL
+const selectedConservations = new Set(); // empty = ALL
 let selectedTargetId = null;
 
 function abbreviateProtectedName(name) {
@@ -419,11 +505,13 @@ function formatCoords(lat, lon) {
 function filteredTargets() {
   if (!reportData) return [];
   return reportData.targets.filter((t) => {
-    if (selectedRegion !== 'ALL' && t.region_id !== selectedRegion) return false;
-    if (selectedVerdict !== 'ALL' && t.verdict !== selectedVerdict) return false;
-    if (selectedSystem !== 'ALL' && t.mineral_system !== selectedSystem) return false;
-    if (selectedConservation === 'OPEN' && isTargetProtected(t)) return false;
-    if (selectedConservation === 'PROTECTED' && !isTargetProtected(t)) return false;
+    if (selectedRegions.size > 0 && !selectedRegions.has(t.region_id)) return false;
+    if (selectedVerdicts.size > 0 && !selectedVerdicts.has(t.verdict)) return false;
+    if (selectedSystems.size > 0 && !selectedSystems.has(t.mineral_system)) return false;
+    if (selectedConservations.size > 0) {
+      const kind = isTargetProtected(t) ? 'PROTECTED' : 'OPEN';
+      if (!selectedConservations.has(kind)) return false;
+    }
     return true;
   });
 }
@@ -631,32 +719,47 @@ function renderPinsAndList() {
   }
 }
 
-document.querySelectorAll('#verdictChips .chip').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('#verdictChips .chip').forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    selectedVerdict = btn.dataset.v;
-    renderPinsAndList();
-  });
-});
+function toggleExclusiveAll(selectedSet, value, allValues) {
+  if (value === 'ALL') {
+    selectedSet.clear();
+    return;
+  }
+  if (selectedSet.has(value)) {
+    selectedSet.delete(value);
+  } else {
+    selectedSet.add(value);
+    if (allValues.length > 0 && allValues.every((v) => selectedSet.has(v))) {
+      selectedSet.clear();
+    }
+  }
+}
 
-document.querySelectorAll('#systemChips .chip').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('#systemChips .chip').forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    selectedSystem = btn.dataset.s;
-    renderPinsAndList();
+function syncChipGroup(selector, attrName, selectedSet) {
+  document.querySelectorAll(`${selector} .chip`).forEach((btn) => {
+    const val = btn.dataset[attrName];
+    const isActive = val === 'ALL' ? selectedSet.size === 0 : selectedSet.has(val);
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-pressed', String(isActive));
   });
-});
+}
 
-document.querySelectorAll('#conservationChips .chip').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('#conservationChips .chip').forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    selectedConservation = btn.dataset.c;
-    renderPinsAndList();
+function bindMultiSelectChips(selector, attrName, selectedSet) {
+  const buttons = Array.from(document.querySelectorAll(`${selector} .chip`));
+  const allValues = buttons.map((b) => b.dataset[attrName]).filter((v) => v && v !== 'ALL');
+  buttons.forEach((btn) => {
+    btn.type = 'button';
+    btn.addEventListener('click', () => {
+      toggleExclusiveAll(selectedSet, btn.dataset[attrName], allValues);
+      syncChipGroup(selector, attrName, selectedSet);
+      renderPinsAndList();
+    });
   });
-});
+  syncChipGroup(selector, attrName, selectedSet);
+}
+
+bindMultiSelectChips('#verdictChips', 'v', selectedVerdicts);
+bindMultiSelectChips('#systemChips', 's', selectedSystems);
+bindMultiSelectChips('#conservationChips', 'c', selectedConservations);
 
 $('toggleBoundaries').addEventListener('change', (e) => {
   if (!boundaryLayer) return;
@@ -702,6 +805,18 @@ Promise.all([
   const paCnt = data.targets.filter((t) => t.verdict !== 'FALSIFIED_REJECTED' && isTargetProtected(t)).length;
   $('summaryLine').textContent = `${vCnt} verified · ${pCnt} prov · ${fCnt} falsified · ${openCnt} open / ${paCnt} protected`;
 
+  if (Array.isArray(cfg && cfg.available_layers)) {
+    const availSet = new Set(cfg.available_layers);
+    overlayLayers.forEach((entry) => {
+      entry.available = availSet.has(entry.spec.id);
+      if (!entry.available) {
+        entry.visible = false;
+        if (map.hasLayer(entry.layer)) map.removeLayer(entry.layer);
+      }
+      syncOverlayRow(entry);
+    });
+  }
+
   const shortMap = regionMeta.corridor_short_names || {};
   const deriveShortName = (r) => {
     if (shortMap[r.region_id]) return shortMap[r.region_id];
@@ -709,19 +824,8 @@ Promise.all([
     return clean.length <= 22 ? clean : r.region_id.replace(/_/g, ' ');
   };
 
-  const makeRegionBtn = (id, label, bounds) => {
-    const btn = document.createElement('button');
-    btn.className = 'chip' + (id === 'ALL' ? ' active' : '');
-    btn.textContent = label;
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#regionChips .chip').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      selectedRegion = id;
-      if (bounds) fitMapBounds(bounds, { maxZoom: 11 });
-      renderPinsAndList();
-    });
-    $('regionChips').append(btn);
-  };
+  const regionBoundsMap = new Map();
+  const allRegionIds = data.regions.map((r) => r.region_id);
 
   const allLons = data.regions.flatMap((r) => [r.bbox[0], r.bbox[2]]);
   const allLats = data.regions.flatMap((r) => [r.bbox[1], r.bbox[3]]);
@@ -740,6 +844,36 @@ Promise.all([
     fitMapBounds(allBounds, { animate: false, maxZoom: data.regions.length <= 1 ? 10 : 9 });
   }
   mountVisibleOverlays();
+
+  const makeRegionBtn = (id, label, bounds) => {
+    if (id !== 'ALL' && bounds) regionBoundsMap.set(id, bounds);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.r = id;
+    btn.className = 'chip' + (id === 'ALL' ? ' active' : '');
+    btn.setAttribute('aria-pressed', String(id === 'ALL'));
+    btn.textContent = label;
+    btn.addEventListener('click', () => {
+      toggleExclusiveAll(selectedRegions, id, allRegionIds);
+      syncChipGroup('#regionChips', 'r', selectedRegions);
+      if (selectedRegions.size === 0) {
+        if (allBounds) fitMapBounds(allBounds, { maxZoom: data.regions.length <= 1 ? 10 : 9 });
+      } else {
+        const selBounds = Array.from(selectedRegions)
+          .map((rid) => regionBoundsMap.get(rid))
+          .filter(Boolean);
+        if (selBounds.length) {
+          const union = [
+            [Math.min(...selBounds.map((b) => b[0][0])), Math.min(...selBounds.map((b) => b[0][1]))],
+            [Math.max(...selBounds.map((b) => b[1][0])), Math.max(...selBounds.map((b) => b[1][1]))],
+          ];
+          fitMapBounds(union, { maxZoom: selectedRegions.size === 1 ? 11 : 10 });
+        }
+      }
+      renderPinsAndList();
+    });
+    $('regionChips').append(btn);
+  };
 
   const allLabel = regionMeta.country_name
     ? `All ${regionMeta.country_name} (${data.regions.length})`
